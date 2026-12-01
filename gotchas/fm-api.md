@@ -102,6 +102,15 @@ These come from live probing. Many endpoints are not publicly documented and can
 - Both are on the tenant host and accept an ordinary bearer token, even though the admin UI uses the session cookie. v3 can only read workflows.
 - Verified 2026-11-17. Details: [Workflow definitions](https://autogusx.github.io/fusion-manage-plm-docs/api/config/workflow-definitions/), [BOM views](https://autogusx.github.io/fusion-manage-plm-docs/api/config/bom-views/).
 
+## 9b. A category created by API needs an icon and a display order
+
+- **Symptom 1:** `GET /api/v3/workspaces/{ws}/items` returns `400 "Incorrect payload"` for every workspace in a new category, but only once the workspace holds a record. Empty workspaces answer `204`, so it looks fine at first.
+- **Symptom 2:** workspaces from two different new categories appear together in the workspaces menu, and moving them by hand in the admin UI does not separate them.
+- **Cause:** `POST /{context}/v1/categories` with only a `name` stores `icon: null` and `displayOrder: null`. The null icon breaks the v3 items list. The null order leaves the category with no position: `GET /api/v3/workspaces` lists its workspaces first, ahead of the category at order 1. Membership is not the problem; every API reports the right category.
+- **Fix:** create categories with the body the admin UI sends: `name`, `icon: { icon: "/images/home/…_24.png" }` and `displayOrder` (highest existing order plus one; read the list first). To repair one, `PATCH /{context}/v1/categories/{id}` with `{ id, name, icon, displayOrder }`.
+- **Related:** a cloned workspace inherits the source's `displayOrder` and `description` unless you send your own, so clones placed in one category can share an order. Category IDs were seen to change after the workspaces were rearranged in the admin UI, so look a category up by name instead of storing its ID.
+- Verified 2026-12-01 (display order) and 2026-11-25 (icon). The menu symptom was seen in the UI; the rest was read by API. Details: [Workspace setup](https://autogusx.github.io/fusion-manage-plm-docs/api/config/workspace-setup/#categories).
+
 ## 10. Enabling a third-party web app
 
 - FM's API answers CORS for any origin. The only enablement switch is the tenant admin adding your APS client ID to **Allowed client IDs** in general settings.

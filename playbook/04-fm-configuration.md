@@ -33,6 +33,7 @@ Notes that apply across channels:
 - The Configuration API base differs by tenant, so discover it. Read `ADSK_API_BASE_URL` and `ADSK_FLC_CONTEXT` through `GET /api/v3/configurations/{key}`. Hardcoding the sandbox context (`/plm360-ft`) breaks on production (`/plm360`).
 - The tenant machine-publishes a route map of every v3 route (Jersey WADL). Use it, plus `OPTIONS` on a route, to check what exists before you probe.
 - Plan for tokens that expire after about an hour.
+- Create a category with a name, an icon and a display order. A name-only create is accepted but breaks record lists and puts the workspaces in the wrong place in the menu. See gotcha 9b.
 - Everything outside v3 is undocumented. Probe at startup and degrade gracefully if a route 404s.
 
 ## Things you cannot read or do
