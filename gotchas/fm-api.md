@@ -111,6 +111,16 @@ These come from live probing. Many endpoints are not publicly documented and can
 - **Related:** a cloned workspace inherits the source's `displayOrder` and `description` unless you send your own, so clones placed in one category can share an order. Category IDs were seen to change after the workspaces were rearranged in the admin UI, so look a category up by name instead of storing its ID.
 - Verified 2026-12-01 (display order) and 2026-11-25 (icon). The menu symptom was seen in the UI; the rest was read by API. Details: [Workspace setup](https://autogusx.github.io/fusion-manage-plm-docs/api/config/workspace-setup/#categories).
 
+## 9c. Don't create derived fields through the Configuration API
+
+- **Symptom:** every `GET /api/v3/workspaces/{ws}/items/{id}` in one workspace returns `500 "Unknown error."`, and a field errors when opened in the admin field editor. Field values still read one by one.
+- **Cause:** a field created with `derived: true` (or switched to it) through `/{context}/v1/item-fields`. The API stores the derived flag but has no working way to set the pivot pick list and source field; it returns `null` for both even on healthy fields, and accepts `pivotPicklist` and `sourceField` in a body without storing them. The result is a derived field with no source.
+- **Spot it:** `GET /api/v3/workspaces/{ws}/views/1/fields/{fieldId}` shows `derived: true` with no `derivedFieldSource`.
+- **Fix without deleting the field:** full-body `PATCH` with `derived: false` and `editable: "ALWAYS"`. The field opens in the admin editor again; make it derived there by hand. The `500` cleared about ten minutes later, once v3 caught up.
+- **Rule:** when copying fields between tenants, skip derived fields and list them as a manual step. Also set matrix field positions after creating the fields, in ascending order, or the rows interleave.
+- v3 field metadata can lag a Configuration API write by ten minutes or more, so don't judge the write by an immediate v3 read.
+- Verified 2026-12-03. Details: [Configuration API, derived fields](https://autogusx.github.io/fusion-manage-plm-docs/api/config/configuration-api/#derived-fields-dont-create-them-here).
+
 ## 10. Enabling a third-party web app
 
 - FM's API answers CORS for any origin. The only enablement switch is the tenant admin adding your APS client ID to **Allowed client IDs** in general settings.
